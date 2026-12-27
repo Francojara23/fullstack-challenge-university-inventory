@@ -5,11 +5,14 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db.dependencies import get_db
+from app.modules.auth.dependencies import get_current_student
 from app.modules.students.exceptions import EmailAlreadyExistsError
 from app.modules.students.schema import StudentCreate, StudentUpdate
 from app.modules.students.service import StudentResponse, StudentService
 
-router = APIRouter(prefix="/students", tags=["Students"])
+router = APIRouter(
+    prefix="/students", tags=["Students"], dependencies=[Depends(get_current_student)]
+)
 
 
 @router.post(
