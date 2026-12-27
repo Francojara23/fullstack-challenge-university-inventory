@@ -9,6 +9,7 @@ class StudentCreate(BaseModel):
     first_name: str = Field(min_length=2, max_length=100)
     last_name: str = Field(min_length=2, max_length=100)
     email: EmailStr = Field(max_length=254)
+    password: str = Field(max_length=128)
     role: UniversityRole = UniversityRole.STUDENT
 
     @field_validator("first_name", "last_name", mode="before")
@@ -25,11 +26,27 @@ class StudentCreate(BaseModel):
             raise ValueError("El campo no puede ser null")
         return value
 
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        return value.lower()
+
     @field_validator("role")
     @classmethod
     def validate_student_role(cls, value: UniversityRole) -> UniversityRole:
         if value != UniversityRole.STUDENT:
             raise ValueError("El rol debe ser STUDENT")
+        return value
+
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("La contraseña no puede estar vacía")
+        if len(value) < 8:
+            raise ValueError("La contraseña debe tener al menos 8 caracteres")
+        if not any(c.isalpha() for c in value) or not any(c.isdigit() for c in value):
+            raise ValueError("La contraseña debe incluir letras y números")
         return value
 
 
@@ -63,6 +80,11 @@ class StudentUpdate(BaseModel):
         if not isinstance(value, str):
             raise ValueError("El nombre y apellido deben ser texto")  # noqa: TRY004
         return value.strip()
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        return value.lower()
 
     @field_validator("role")
     @classmethod
