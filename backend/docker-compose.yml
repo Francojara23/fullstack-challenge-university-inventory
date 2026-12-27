@@ -29,6 +29,7 @@ services:
       POSTGRES_PORT: "5432"
       JWT_SECRET_KEY: ${JWT_SECRET_KEY}
       JWT_ACCESS_TOKEN_EXPIRE_MINUTES: ${JWT_ACCESS_TOKEN_EXPIRE_MINUTES}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
       ENABLE_NOTIFICATION_SCHEDULER: "false"
     depends_on:
       migrate:
@@ -47,5 +48,24 @@ services:
       postgres_db_university:
         condition: service_healthy
     restart: "no"
+
+  # Base exclusiva para tests, separada de la de desarrollo: sin volumen, vive en memoria.
+  # env_file le pasa POSTGRES_USER, POSTGRES_PASSWORD y POSTGRES_DB desde .env.test; con
+  # environment y ${...} se tomarían los de .env. El puerto debe coincidir con POSTGRES_PORT.
+  postgres_test:
+    image: postgres:17.4
+    container_name: postgres_db_university_test
+    restart: unless-stopped
+    env_file: .env.test
+    ports:
+      - "127.0.0.1:5436:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
 volumes:
   postgres_data:

@@ -17,6 +17,9 @@ class StudentCreate(BaseModel):
     def normalize_name(cls, value: str) -> str:
         if not isinstance(value, str):
             raise ValueError("El nombre y apellido deben ser texto")  # noqa: TRY004
+        # PostgreSQL no admite el carácter nulo en columnas de texto.
+        if "\x00" in value:
+            raise ValueError("El nombre y apellido no pueden contener caracteres nulos")
         return value.strip()
 
     @field_validator("first_name", "last_name", "email", mode="before")
@@ -79,6 +82,9 @@ class StudentUpdate(BaseModel):
     def normalize_name(cls, value: str) -> str:
         if not isinstance(value, str):
             raise ValueError("El nombre y apellido deben ser texto")  # noqa: TRY004
+        # PostgreSQL no admite el carácter nulo en columnas de texto.
+        if "\x00" in value:
+            raise ValueError("El nombre y apellido no pueden contener caracteres nulos")
         return value.strip()
 
     @field_validator("email")

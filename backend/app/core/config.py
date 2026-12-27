@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -16,6 +17,9 @@ class Settings(BaseSettings):
     POSTGRES_HOST: str
     POSTGRES_PORT: int
     POSTGRES_DB: str
+
+    # Habilita ``POST /students/``. Sin valor, ese endpoint rechaza todos los requests.
+    ADMIN_API_KEY: SecretStr = SecretStr("")
 
     @property
     def database_url(self) -> URL:

@@ -13,7 +13,7 @@ class StudentRepository:
         return student
 
     def get_by_id(self, student_id: UUID, db: Session) -> Student | None:
-        statement = select(Student).where(Student.id == student_id)
+        statement = select(Student).where(Student.id == student_id, Student.is_active.is_(True))
         return db.scalar(statement)
 
     def get_by_email(self, email: str, db: Session) -> Student | None:
