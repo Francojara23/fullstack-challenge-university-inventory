@@ -17,6 +17,7 @@ services:
       timeout: 3s
       retries: 10
   backend:
+    build: .
     image: university-inscriptions-api:0.1.0
     ports:
       - "8000:8000"
