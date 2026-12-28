@@ -2,35 +2,35 @@ from fastapi import HTTPException, status
 
 
 def invalid_credentials_exception() -> HTTPException:
-    """401 genérico del login; mismo mensaje para cualquier causa de fallo."""
+    """Generic login 401; same message for any cause of failure."""
     return HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Credenciales incorrectas",
+        detail="Incorrect credentials",
         headers={"WWW-Authenticate": "Bearer"},
     )
 
 
 def invalid_api_key_exception() -> HTTPException:
-    """401 cuando la API key administrativa falta o no coincide."""
+    """401 when the administrative API key is missing or does not match."""
     return HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="API key ausente o inválida",
+        detail="Missing or invalid API key",
         headers={"WWW-Authenticate": "ApiKey"},
     )
 
 
 def not_own_student_exception() -> HTTPException:
-    """403 cuando un estudiante intenta operar sobre la cuenta de otro."""
+    """403 when a student tries to operate on another student's account."""
     return HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
-        detail="Solo podés operar sobre tu propio usuario",
+        detail="You can only operate on your own user",
     )
 
 
 def authentication_not_validated() -> HTTPException:
-    """401 para requests autenticados con token ausente, inválido o cuenta inactiva."""
+    """401 for authenticated requests with a missing or invalid token, or an inactive account."""
     return HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="No se pudo validar la autenticación",
+        detail="Could not validate authentication",
         headers={"WWW-Authenticate": "Bearer"},
     )

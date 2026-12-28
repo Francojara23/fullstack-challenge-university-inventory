@@ -5,6 +5,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
+from app.modules.assignments.repository import AssignmentRepository
+from app.modules.sessions.repository import SessionRepository
 from app.modules.students.exceptions import EmailAlreadyExistsError
 from app.modules.students.model import Student
 from app.modules.students.repository import StudentRepository
@@ -72,14 +74,19 @@ class StudentService:
         return StudentResponse.model_validate(updated_student)
 
     def delete(self, student_id: UUID, db: Session) -> StudentResponse | None:
-
+        """Soft delete. Removes the student's enrollments and frees their place in each session."""
         repository = StudentRepository()
-        student = repository.get_by_id(student_id, db)
+        assignment_repository = AssignmentRepository()
+        student = repository.lock_by_id(student_id, db)
 
         if student is None:
             return None
 
         try:
+            session_ids = assignment_repository.get_session_ids(student_id, db)
+            for class_session in SessionRepository().lock_by_ids(session_ids, db):
+                class_session.available_capacity += 1
+            assignment_repository.delete_by_student(student_id, db)
             deleted_student = repository.delete(student, db)
             db.commit()
         except Exception:

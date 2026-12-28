@@ -16,7 +16,7 @@ from pydantic import (
 
 def reject_null_character(value: str) -> str:
     if "\x00" in value:
-        raise ValueError("El nombre no puede contener caracteres nulos")
+        raise ValueError("Name cannot contain null characters")
     return value
 
 
@@ -38,7 +38,7 @@ class SessionCreate(BaseModel):
     @model_validator(mode="after")
     def validate_dates(self) -> Self:
         if self.end_datetime <= self.start_datetime:
-            raise ValueError("La fecha de fin debe ser posterior a la fecha de inicio")
+            raise ValueError("End date must be after start date")
         return self
 
 
@@ -52,7 +52,7 @@ class SessionUpdate(BaseModel):
     @classmethod
     def reject_null(cls, value: object) -> object:
         if value is None:
-            raise ValueError("El campo no puede ser null")
+            raise ValueError("Field cannot be null")
         return value
 
 
@@ -64,6 +64,7 @@ class SessionResponse(BaseModel):
     start_datetime: datetime
     end_datetime: datetime
     capacity: int = Field(strict=True, gt=0)
+    available_capacity: int
     is_active: bool
     created_at: datetime
     updated_at: datetime

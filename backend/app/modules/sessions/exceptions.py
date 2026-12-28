@@ -1,2 +1,6 @@
 class InvalidSessionDatesError(Exception):
-    """La fecha de fin no es posterior a la de inicio."""
+    """The end date is not after the start date."""
+
+
+class CapacityBelowEnrolledError(Exception):
+    """The new capacity is lower than the number of enrolled students."""

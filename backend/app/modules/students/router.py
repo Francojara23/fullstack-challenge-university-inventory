@@ -18,21 +18,21 @@ router = APIRouter(prefix="/students", tags=["Students"])
     dependencies=[Depends(require_admin_api_key)],
     response_model=StudentResponse,
     responses={
-        401: {"description": "API key ausente o inválida"},
-        409: {"description": "El email ya está registrado"},
+        401: {"description": "Missing or invalid API key"},
+        409: {"description": "Email is already registered"},
     },
     status_code=status.HTTP_201_CREATED,
 )
 def create_student(
     student: StudentCreate, db: Annotated[Session, Depends(get_db)]
 ) -> StudentResponse:
-    """Alta administrativa con ``X-API-Key``. Los estudiantes se registran en ``/auth/register``."""
+    """Administrative creation with ``X-API-Key``. Students register at ``/auth/register``."""
     service = StudentService()
     try:
         return service.create_student(student, db)
     except EmailAlreadyExistsError as exc:
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="El email ya está registrado"
+            status_code=status.HTTP_409_CONFLICT, detail="Email is already registered"
         ) from exc
 
 
@@ -41,9 +41,9 @@ def create_student(
     dependencies=[Depends(require_own_student)],
     response_model=StudentResponse,
     responses={
-        401: {"description": "No autenticado o credenciales inválidas"},
-        403: {"description": "El usuario no es el propio"},
-        404: {"description": "Student no encontrado"},
+        401: {"description": "Not authenticated or invalid credentials"},
+        403: {"description": "Not the user's own account"},
+        404: {"description": "Student not found"},
     },
     status_code=status.HTTP_200_OK,
 )
@@ -51,7 +51,7 @@ def get_student_by_id(student_id: UUID, db: Annotated[Session, Depends(get_db)])
     service = StudentService()
     student = service.get_student_by_id(student_id, db)
     if student is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student no encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found")
     return student
 
 
@@ -60,10 +60,10 @@ def get_student_by_id(student_id: UUID, db: Annotated[Session, Depends(get_db)])
     dependencies=[Depends(require_own_student)],
     response_model=StudentResponse,
     responses={
-        401: {"description": "No autenticado o credenciales inválidas"},
-        403: {"description": "El usuario no es el propio"},
-        404: {"description": "Student no encontrado"},
-        409: {"description": "El email ya está registrado"},
+        401: {"description": "Not authenticated or invalid credentials"},
+        403: {"description": "Not the user's own account"},
+        404: {"description": "Student not found"},
+        409: {"description": "Email is already registered"},
     },
     status_code=status.HTTP_200_OK,
 )
@@ -77,10 +77,10 @@ def update_student(
         student = service.update_student(student_id, update, db)
     except EmailAlreadyExistsError as exc:
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="El email ya está registrado"
+            status_code=status.HTTP_409_CONFLICT, detail="Email is already registered"
         ) from exc
     if student is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student no encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found")
     return student
 
 
@@ -89,9 +89,9 @@ def update_student(
     dependencies=[Depends(require_own_student)],
     response_model=StudentResponse,
     responses={
-        401: {"description": "No autenticado o credenciales inválidas"},
-        403: {"description": "El usuario no es el propio"},
-        404: {"description": "Student no encontrado"},
+        401: {"description": "Not authenticated or invalid credentials"},
+        403: {"description": "Not the user's own account"},
+        404: {"description": "Student not found"},
     },
     status_code=status.HTTP_200_OK,
 )
@@ -102,5 +102,5 @@ def deleted_student(
     service = StudentService()
     student = service.delete(student_id, db)
     if student is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student no encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found")
     return student

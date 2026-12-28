@@ -9,12 +9,12 @@ from app.core.security import create_access_token, verify_password
 from app.modules.students.model import Student
 from tests.helpers import VALID_PASSWORD, student_payload, unique_email
 
-INVALID_CREDENTIALS = {"detail": "Credenciales incorrectas"}
-NOT_AUTHENTICATED = {"detail": "No se pudo validar la autenticación"}
+INVALID_CREDENTIALS = {"detail": "Incorrect credentials"}
+NOT_AUTHENTICATED = {"detail": "Could not validate authentication"}
 
 
 def count_by_email(db_session: Session, email: object) -> int | None:
-    """Cuenta sin distinguir mayúsculas, para detectar también emails sin normalizar."""
+    """Case-insensitive count, to also detect emails that were not normalized."""
     statement = select(func.count()).where(func.lower(Student.email) == str(email).lower())
     return db_session.scalar(statement)
 
@@ -22,7 +22,7 @@ def count_by_email(db_session: Session, email: object) -> int | None:
 # --- POST /auth/register ---
 
 
-def test_registro_crea_estudiante_activo_con_password_hasheada(
+def test_register_creates_active_student_with_hashed_password(
     client: TestClient, db_session: Session
 ) -> None:
     payload = student_payload()
@@ -32,7 +32,7 @@ def test_registro_crea_estudiante_activo_con_password_hasheada(
     assert response.status_code == 201
     body = response.json()
     saved = db_session.scalars(select(Student).where(Student.email == payload["email"])).one()
-    # La igualdad exacta garantiza que no se exponga ni la password ni su hash.
+    # Exact equality guarantees that neither the password nor its hash is exposed.
     assert body == {
         "id": str(saved.id),
         "first_name": "Ana",
@@ -49,9 +49,9 @@ def test_registro_crea_estudiante_activo_con_password_hasheada(
 
 @pytest.mark.parametrize(
     "is_active",
-    [pytest.param(True, id="estudiante_activo"), pytest.param(False, id="estudiante_inactivo")],
+    [pytest.param(True, id="active_student"), pytest.param(False, id="inactive_student")],
 )
-def test_registro_con_email_duplicado_responde_409(
+def test_register_with_duplicate_email_returns_409(
     client: TestClient,
     db_session: Session,
     create_student: Callable[..., Student],
@@ -62,19 +62,19 @@ def test_registro_con_email_duplicado_responde_409(
     response = client.post("/auth/register", json=student_payload(email=email.upper()))
 
     assert response.status_code == 409
-    assert response.json() == {"detail": "El email ya está registrado"}
+    assert response.json() == {"detail": "Email is already registered"}
     assert count_by_email(db_session, email) == 1
 
 
 @pytest.mark.parametrize(
     ("field", "value"),
     [
-        pytest.param("password", "sinnumeros", id="password_sin_numeros"),
-        pytest.param("first_name", "An\x00a", id="nombre_con_caracter_nulo"),
-        pytest.param("role", "OTHER", id="rol_distinto_de_student"),
+        pytest.param("password", "sinnumeros", id="password_without_numbers"),
+        pytest.param("first_name", "An\x00a", id="name_with_null_character"),
+        pytest.param("role", "OTHER", id="role_other_than_student"),
     ],
 )
-def test_registro_con_datos_invalidos_responde_422_y_no_guarda(
+def test_register_with_invalid_data_returns_422_and_stores_nothing(
     client: TestClient, db_session: Session, field: str, value: str
 ) -> None:
     payload = student_payload(**{field: value})
@@ -86,7 +86,7 @@ def test_registro_con_datos_invalidos_responde_422_y_no_guarda(
     assert count_by_email(db_session, payload["email"]) == 0
 
 
-def test_registro_rechazado_no_expone_la_password(client: TestClient) -> None:
+def test_rejected_register_does_not_expose_password(client: TestClient) -> None:
     payload = student_payload()
     del payload["email"]
 
@@ -99,9 +99,7 @@ def test_registro_rechazado_no_expone_la_password(client: TestClient) -> None:
 # --- POST /auth/login ---
 
 
-def test_login_devuelve_un_token_que_identifica_al_estudiante(
-    client: TestClient, student: Student
-) -> None:
+def test_login_returns_token_that_identifies_student(client: TestClient, student: Student) -> None:
     expected = {
         "id": str(student.id),
         "first_name": student.first_name,
@@ -125,12 +123,12 @@ def test_login_devuelve_un_token_que_identifica_al_estudiante(
 @pytest.mark.parametrize(
     ("is_active", "wrong_credentials"),
     [
-        pytest.param(True, {"email": unique_email("inexistente")}, id="email_inexistente"),
-        pytest.param(True, {"password": "otraclave1234"}, id="password_incorrecta"),
-        pytest.param(False, {}, id="cuenta_inactiva"),
+        pytest.param(True, {"email": unique_email("inexistente")}, id="unknown_email"),
+        pytest.param(True, {"password": "otraclave1234"}, id="wrong_password"),
+        pytest.param(False, {}, id="inactive_account"),
     ],
 )
-def test_login_fallido_responde_el_mismo_401(
+def test_failed_login_always_returns_the_same_401(
     client: TestClient,
     create_student: Callable[..., Student],
     is_active: bool,
@@ -145,7 +143,7 @@ def test_login_fallido_responde_el_mismo_401(
     assert response.json() == INVALID_CREDENTIALS
 
 
-def test_login_con_datos_invalidos_responde_422(client: TestClient) -> None:
+def test_login_with_invalid_data_returns_422(client: TestClient) -> None:
     response = client.post("/auth/login", json={"email": "sin-arroba", "password": VALID_PASSWORD})
 
     assert response.status_code == 422
@@ -155,7 +153,7 @@ def test_login_con_datos_invalidos_responde_422(client: TestClient) -> None:
 # --- GET /auth/me ---
 
 
-def test_me_sin_token_responde_401(client: TestClient) -> None:
+def test_me_without_token_returns_401(client: TestClient) -> None:
     response = client.get("/auth/me")
 
     assert response.status_code == 401
@@ -165,18 +163,18 @@ def test_me_sin_token_responde_401(client: TestClient) -> None:
 @pytest.mark.parametrize(
     ("variable", "value"),
     [
-        pytest.param("JWT_ACCESS_TOKEN_EXPIRE_MINUTES", "-1", id="expirado"),
-        pytest.param("JWT_SECRET_KEY", "otra-clave-ficticia-" * 4, id="firma_ajena"),
+        pytest.param("JWT_ACCESS_TOKEN_EXPIRE_MINUTES", "-1", id="expired"),
+        pytest.param("JWT_SECRET_KEY", "otra-clave-ficticia-" * 4, id="foreign_signature"),
     ],
 )
-def test_me_con_token_expirado_o_ajeno_responde_401(
+def test_me_with_expired_or_foreign_token_returns_401(
     client: TestClient,
     student: Student,
     monkeypatch: pytest.MonkeyPatch,
     variable: str,
     value: str,
 ) -> None:
-    # Solo se emite el token con otra configuración; la app lo valida con la normal.
+    # Only the token is issued with other settings; the app validates it with the usual ones.
     with monkeypatch.context() as other_config:
         other_config.setenv(variable, value)
         token = create_access_token(student.id)

@@ -1,2 +1,2 @@
 class EmailAlreadyExistsError(Exception):
-    """Ya existe un estudiante con ese email."""
+    """A student with that email already exists."""

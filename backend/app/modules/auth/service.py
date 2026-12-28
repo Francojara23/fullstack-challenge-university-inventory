@@ -7,8 +7,8 @@ from app.modules.students.repository import StudentRepository
 
 student_repository = StudentRepository()
 
-# Hash Argon2 de relleno: se verifica cuando el email no existe para que el tiempo de
-# respuesta se parezca al de un email existente y no se filtre qué cuentas hay.
+# Dummy Argon2 hash: verified when the email does not exist so that the response time
+# resembles that of an existing email and does not leak which accounts exist.
 DUMMY_HASH = "$argon2id$v=19$m=65536,t=3,p=4$W7qdlSRdU3ASfDZfzuU/Rg$3RU9Dyf03mjO+YA6RhU1WKSuz+Ej6vWQW4EO/kBz2GU"  # noqa: E501
 
 

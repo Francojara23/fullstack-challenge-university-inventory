@@ -16,17 +16,17 @@ class StudentCreate(BaseModel):
     @classmethod
     def normalize_name(cls, value: str) -> str:
         if not isinstance(value, str):
-            raise ValueError("El nombre y apellido deben ser texto")  # noqa: TRY004
-        # PostgreSQL no admite el carácter nulo en columnas de texto.
+            raise ValueError("First and last name must be text")  # noqa: TRY004
+        # PostgreSQL does not allow the null character in text columns.
         if "\x00" in value:
-            raise ValueError("El nombre y apellido no pueden contener caracteres nulos")
+            raise ValueError("First and last name cannot contain null characters")
         return value.strip()
 
     @field_validator("first_name", "last_name", "email", mode="before")
     @classmethod
     def reject_null(cls, value: object) -> object:
         if value is None:
-            raise ValueError("El campo no puede ser null")
+            raise ValueError("Field cannot be null")
         return value
 
     @field_validator("email")
@@ -38,18 +38,18 @@ class StudentCreate(BaseModel):
     @classmethod
     def validate_student_role(cls, value: UniversityRole) -> UniversityRole:
         if value != UniversityRole.STUDENT:
-            raise ValueError("El rol debe ser STUDENT")
+            raise ValueError("Role must be STUDENT")
         return value
 
     @field_validator("password")
     @classmethod
     def validate_password(cls, value: str) -> str:
         if not value.strip():
-            raise ValueError("La contraseña no puede estar vacía")
+            raise ValueError("Password cannot be empty")
         if len(value) < 8:
-            raise ValueError("La contraseña debe tener al menos 8 caracteres")
+            raise ValueError("Password must be at least 8 characters long")
         if not any(c.isalpha() for c in value) or not any(c.isdigit() for c in value):
-            raise ValueError("La contraseña debe incluir letras y números")
+            raise ValueError("Password must include letters and numbers")
         return value
 
 
@@ -74,17 +74,17 @@ class StudentUpdate(BaseModel):
     @classmethod
     def reject_null(cls, value: object) -> object:
         if value is None:
-            raise ValueError("El campo no puede ser null")
+            raise ValueError("Field cannot be null")
         return value
 
     @field_validator("first_name", "last_name", mode="before")
     @classmethod
     def normalize_name(cls, value: str) -> str:
         if not isinstance(value, str):
-            raise ValueError("El nombre y apellido deben ser texto")  # noqa: TRY004
-        # PostgreSQL no admite el carácter nulo en columnas de texto.
+            raise ValueError("First and last name must be text")  # noqa: TRY004
+        # PostgreSQL does not allow the null character in text columns.
         if "\x00" in value:
-            raise ValueError("El nombre y apellido no pueden contener caracteres nulos")
+            raise ValueError("First and last name cannot contain null characters")
         return value.strip()
 
     @field_validator("email")
@@ -96,5 +96,5 @@ class StudentUpdate(BaseModel):
     @classmethod
     def validate_student_role(cls, value: UniversityRole) -> UniversityRole:
         if value != UniversityRole.STUDENT:
-            raise ValueError("El rol debe ser STUDENT")
+            raise ValueError("Role must be STUDENT")
         return value

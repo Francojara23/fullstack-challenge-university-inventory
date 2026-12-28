@@ -1,4 +1,4 @@
-# Secretos
+# Secrets
 .env
 .env.test
 
@@ -8,7 +8,7 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 
-# Herramientas
+# Tools
 .ruff_cache/
 .mypy_cache/
 .pytest_cache/

@@ -6,9 +6,9 @@ from app.db.database import SessionLocal
 
 
 def get_db() -> Generator[Session]:
-    """Dependencia FastAPI: una sesión por request, cerrada al terminar.
+    """FastAPI dependency: one session per request, closed when it finishes.
 
-    No hace commit ni rollback: eso lo hacen los services.
+    It does not commit or roll back: services are responsible for that.
     """
     db = SessionLocal()
     try:

@@ -1,8 +1,10 @@
-"""Integración: PostgreSQL de test (``university_inscription_test``), API y factories."""
+"""Integration: test PostgreSQL (``university_inscription_test``), API and factories."""
 
 import os
 from collections.abc import Callable, Generator
+from datetime import UTC, datetime
 from pathlib import Path
+from uuid import UUID
 
 import pytest
 from alembic.config import Config
@@ -16,7 +18,7 @@ from tests.helpers import VALID_PASSWORD, bearer_headers, borrowed_session, uniq
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 TEST_DATABASE = "university_inscription_test"
 
-# Sin .env.test (por ejemplo en CI) se usan las variables POSTGRES_* ya definidas en el entorno.
+# Without .env.test (e.g. in CI), the POSTGRES_* variables already set in the environment are used.
 os.environ.update(
     {
         name: value
@@ -27,30 +29,31 @@ os.environ.update(
 
 if os.getenv("POSTGRES_DB") != TEST_DATABASE:
     raise ValueError(
-        f"POSTGRES_DB debe ser {TEST_DATABASE}: copiá .env.test.example a .env.test "
-        "o definí las variables POSTGRES_*"
+        f"POSTGRES_DB must be {TEST_DATABASE}: copy .env.test.example to .env.test "
+        "or set the POSTGRES_* variables"
     )
 
-# La app crea su engine al importarse: por eso se importa recién acá, con el entorno ya fijado.
+# The app creates its engine on import, so it is imported only here, once the environment is set.
 from app.core.security import hash_password  # noqa: E402
 from app.db.database import engine  # noqa: E402
 from app.db.dependencies import get_db  # noqa: E402
 from app.main import app  # noqa: E402
+from app.modules.sessions.model import ClassSession  # noqa: E402
 from app.modules.students.model import Student  # noqa: E402
 
 if engine.url.database != TEST_DATABASE:
-    raise ValueError(f"El engine de la app debe apuntar a {TEST_DATABASE}")
+    raise ValueError(f"The app engine must point to {TEST_DATABASE}")
 
 
 @pytest.fixture(scope="session")
 def migrated_database() -> None:
-    """Crea o actualiza las tablas con las migraciones reales, una vez por corrida."""
+    """Create or update the tables with the real migrations, once per run."""
     command.upgrade(Config(PROJECT_ROOT / "alembic.ini"), "head")
 
 
 @pytest.fixture
 def db_session(migrated_database: None) -> Generator[Session]:
-    """Sesión dentro de una transacción externa que se revierte al final del test."""
+    """Session inside an outer transaction that is rolled back at the end of the test."""
     with engine.connect() as connection:
         transaction = connection.begin()
         session = Session(bind=connection, join_transaction_mode="create_savepoint")
@@ -79,7 +82,7 @@ def client(db_session: Session) -> Generator[TestClient]:
 
 @pytest.fixture
 def create_student(db_session: Session) -> Callable[..., Student]:
-    """Crea estudiantes directamente en BD, con un hash real que sirve para el login."""
+    """Create students directly in the database, with a real hash that works for login."""
 
     def factory(
         email: str | None = None,
@@ -94,8 +97,8 @@ def create_student(db_session: Session) -> Callable[..., Student]:
             is_active=is_active,
         )
         db_session.add(student)
-        # Solo libera el savepoint (create_savepoint): un rollback posterior de un
-        # service no borra este setup y todo se revierte al final del test.
+        # Only releases the savepoint (create_savepoint): a later rollback in a service
+        # does not undo this setup, and everything is rolled back at the end of the test.
         db_session.commit()
         return student
 
@@ -105,6 +108,33 @@ def create_student(db_session: Session) -> Callable[..., Student]:
 @pytest.fixture
 def student(create_student: Callable[..., Student]) -> Student:
     return create_student()
+
+
+@pytest.fixture
+def create_session(db_session: Session) -> Callable[..., UUID]:
+    """Create class sessions on April 16 directly in the database and return their id."""
+
+    def factory(
+        start_hour: int = 8,
+        end_hour: int = 10,
+        capacity: int = 10,
+        available_capacity: int | None = None,
+        is_active: bool = True,
+        year: int = 2099,
+    ) -> UUID:
+        class_session = ClassSession(
+            name="Fisica I",
+            start_datetime=datetime(year, 4, 16, start_hour, tzinfo=UTC),
+            end_datetime=datetime(year, 4, 16, end_hour, tzinfo=UTC),
+            capacity=capacity,
+            available_capacity=capacity if available_capacity is None else available_capacity,
+            is_active=is_active,
+        )
+        db_session.add(class_session)
+        db_session.commit()
+        return class_session.id
+
+    return factory
 
 
 @pytest.fixture

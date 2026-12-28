@@ -1,4 +1,4 @@
-"""crear tabla student
+"""create student table
 
 Revision ID: 7f271f39456a
 Revises: 

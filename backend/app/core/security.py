@@ -24,15 +24,15 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 def create_access_token(student_id: UUID) -> str:
     time_now = datetime.now(UTC)
-    vencimiento = time_now + timedelta(minutes=int(os.environ["JWT_ACCESS_TOKEN_EXPIRE_MINUTES"]))
+    expires_at = time_now + timedelta(minutes=int(os.environ["JWT_ACCESS_TOKEN_EXPIRE_MINUTES"]))
 
     payload = {
         "sub": str(student_id),
-        "exp": vencimiento,
+        "exp": expires_at,
         "jti": str(uuid4()),
     }
 
-    # Firmar el contenido
+    # Sign the payload
     token = jwt.encode(payload, os.environ["JWT_SECRET_KEY"], algorithm=JWT_ALGORITHM)
     return token
 
@@ -49,6 +49,6 @@ def decode_access_token(token: str) -> UUID:
         student_id = UUID(payload["sub"])
 
     except (InvalidTokenError, ValueError, TypeError) as exc:
-        raise ValueError("Token inválido") from exc
+        raise ValueError("Invalid token") from exc
 
     return student_id

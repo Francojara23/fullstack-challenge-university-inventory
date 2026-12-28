@@ -5,9 +5,9 @@ from fastapi.responses import JSONResponse
 
 
 def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
-    """422 con el formato de FastAPI, pero sin ``input``.
+    """422 in FastAPI's format, but without ``input``.
 
-    ``input`` repite lo que envió el cliente, incluida la contraseña.
+    ``input`` echoes what the client sent, including the password.
     """
     errors = [
         {key: value for key, value in error.items() if key != "input"} for error in exc.errors()

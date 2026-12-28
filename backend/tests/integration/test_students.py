@@ -12,10 +12,10 @@ from app.core.security import verify_password
 from app.modules.students.model import Student
 from tests.helpers import VALID_PASSWORD, student_payload, unique_email
 
-INVALID_API_KEY = {"detail": "API key ausente o inválida"}
-NOT_AUTHENTICATED = {"detail": "No se pudo validar la autenticación"}
-NOT_OWN_STUDENT = {"detail": "Solo podés operar sobre tu propio usuario"}
-DUPLICATED_EMAIL = {"detail": "El email ya está registrado"}
+INVALID_API_KEY = {"detail": "Missing or invalid API key"}
+NOT_AUTHENTICATED = {"detail": "Could not validate authentication"}
+NOT_OWN_STUDENT = {"detail": "You can only operate on your own user"}
+DUPLICATED_EMAIL = {"detail": "Email is already registered"}
 
 own_student_endpoints = pytest.mark.parametrize(
     ("method", "path", "body"),
@@ -28,7 +28,7 @@ own_student_endpoints = pytest.mark.parametrize(
 
 
 def stored_student(db_session: Session, student_id: UUID) -> dict[str, object]:
-    """Fila completa leída de la BD, sin pasar por los objetos ORM en memoria."""
+    """Full row read from the database, bypassing in-memory ORM objects."""
     table = Student.__table__
     row = db_session.execute(select(table).where(table.c.id == student_id)).one()
     return dict(row._mapping)
@@ -41,7 +41,7 @@ def count_by_email(db_session: Session, email: object) -> int | None:
 # --- POST /students/ ---
 
 
-def test_alta_con_api_key_crea_estudiante(
+def test_create_with_api_key_stores_student(
     client: TestClient, db_session: Session, api_key_headers: dict[str, str]
 ) -> None:
     payload = student_payload()
@@ -67,11 +67,11 @@ def test_alta_con_api_key_crea_estudiante(
 @pytest.mark.parametrize(
     ("configured_key", "sent_key"),
     [
-        pytest.param("key-configurada", "key-incorrecta", id="key_incorrecta"),
-        pytest.param("", "", id="key_sin_configurar"),
+        pytest.param("key-configurada", "key-incorrecta", id="wrong_key"),
+        pytest.param("", "", id="unset_key"),
     ],
 )
-def test_alta_con_api_key_invalida_responde_401(
+def test_create_with_invalid_api_key_returns_401(
     client: TestClient,
     db_session: Session,
     monkeypatch: pytest.MonkeyPatch,
@@ -88,7 +88,7 @@ def test_alta_con_api_key_invalida_responde_401(
     assert count_by_email(db_session, payload["email"]) == 0
 
 
-def test_alta_con_email_duplicado_responde_409(
+def test_create_with_duplicate_email_returns_409(
     client: TestClient, db_session: Session, student: Student, api_key_headers: dict[str, str]
 ) -> None:
     email = student.email
@@ -100,11 +100,11 @@ def test_alta_con_email_duplicado_responde_409(
     assert count_by_email(db_session, email) == 1
 
 
-# --- Acceso a GET, PATCH y DELETE ---
+# --- Access to GET, PATCH and DELETE ---
 
 
 @own_student_endpoints
-def test_operar_sin_token_responde_401_y_no_modifica(
+def test_access_without_token_returns_401_and_changes_nothing(
     client: TestClient,
     db_session: Session,
     student: Student,
@@ -123,7 +123,7 @@ def test_operar_sin_token_responde_401_y_no_modifica(
 
 
 @own_student_endpoints
-def test_operar_sobre_otro_estudiante_responde_403_y_no_modifica(
+def test_accessing_another_student_returns_403_and_changes_nothing(
     client: TestClient,
     db_session: Session,
     create_student: Callable[..., Student],
@@ -145,7 +145,7 @@ def test_operar_sobre_otro_estudiante_responde_403_y_no_modifica(
 # --- GET /students/{id} ---
 
 
-def test_get_devuelve_el_propio_estudiante(
+def test_get_returns_own_student(
     client: TestClient, student: Student, auth_headers: dict[str, str]
 ) -> None:
     expected = {
@@ -166,7 +166,7 @@ def test_get_devuelve_el_propio_estudiante(
 # --- PATCH /students/{id} ---
 
 
-def test_patch_modifica_solo_los_campos_enviados(
+def test_patch_updates_only_sent_fields(
     client: TestClient,
     db_session: Session,
     student: Student,
@@ -185,7 +185,7 @@ def test_patch_modifica_solo_los_campos_enviados(
     assert response.json() == {**stored, "id": str(student_id)}
 
 
-def test_patch_con_email_de_otro_estudiante_responde_409_y_no_modifica(
+def test_patch_with_another_students_email_returns_409_and_changes_nothing(
     client: TestClient,
     db_session: Session,
     student: Student,
@@ -206,7 +206,7 @@ def test_patch_con_email_de_otro_estudiante_responde_409_y_no_modifica(
 # --- DELETE /students/{id} ---
 
 
-def test_baja_conserva_la_fila_e_invalida_el_token_y_el_login(
+def test_delete_keeps_the_row_and_invalidates_token_and_login(
     client: TestClient, db_session: Session, student: Student, auth_headers: dict[str, str]
 ) -> None:
     student_id = student.id

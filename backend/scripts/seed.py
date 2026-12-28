@@ -1,6 +1,6 @@
-"""Carga ``sesiones.json`` en la tabla ``sessions``. Se puede ejecutar varias veces sin duplicar.
+"""Load ``sesiones.json`` into the ``sessions`` table. Safe to run repeatedly without duplicates.
 
-Uso: ``python -m scripts.seed``
+Usage: ``python -m scripts.seed``
 """
 
 import json
@@ -18,7 +18,7 @@ from app.modules.sessions.schema import SessionCreate
 
 SESSIONS_FILE = Path(__file__).resolve().parent / "sesiones.json"
 DATE_FORMAT = "%d/%m/%Y %H:%M"
-# Las fechas del archivo no indican zona horaria: se interpretan en esta.
+# Dates in the file have no time zone: they are interpreted in this one.
 FILE_TIMEZONE = ZoneInfo("America/Argentina/Buenos_Aires")
 
 
@@ -60,6 +60,7 @@ def seed_sessions(sessions: list[SessionCreate], db: Session) -> int:
                 start_datetime=session.start_datetime,
                 end_datetime=session.end_datetime,
                 capacity=session.capacity,
+                available_capacity=session.capacity,
             )
             repository.create(new_session, db)
             created += 1
@@ -74,7 +75,7 @@ def main() -> None:
     sessions = read_sessions(SESSIONS_FILE)
     with SessionLocal() as db:
         created = seed_sessions(sessions, db)
-    print(f"Seed de sesiones: {created} creadas, {len(sessions) - created} ya existentes")
+    print(f"Sessions seed: {created} created, {len(sessions) - created} already existing")
 
 
 if __name__ == "__main__":

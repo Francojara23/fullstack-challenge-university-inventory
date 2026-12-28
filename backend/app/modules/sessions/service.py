@@ -1,10 +1,8 @@
 from uuid import UUID
 
-from psycopg.errors import CheckViolation
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.modules.sessions.exceptions import InvalidSessionDatesError
+from app.modules.sessions.exceptions import CapacityBelowEnrolledError, InvalidSessionDatesError
 from app.modules.sessions.model import ClassSession
 from app.modules.sessions.repository import SessionRepository
 from app.modules.sessions.schema import SessionCreate, SessionResponse, SessionUpdate
@@ -17,6 +15,7 @@ class SessionService:
             start_datetime=session.start_datetime,
             end_datetime=session.end_datetime,
             capacity=session.capacity,
+            available_capacity=session.capacity,
         )
 
         repository = SessionRepository()
@@ -45,6 +44,8 @@ class SessionService:
     ) -> SessionResponse | None:
 
         repository = SessionRepository()
+        # The lock prevents a concurrent enrollment from changing the available capacity.
+        repository.lock_by_ids([session_id], db)
         class_session = repository.get_by_id(session_id, db)
 
         if class_session is None:
@@ -57,22 +58,34 @@ class SessionService:
         if end_datetime <= start_datetime:
             raise InvalidSessionDatesError
 
+        enrolled = class_session.capacity - class_session.available_capacity
+        available_capacity = changes.get("capacity", class_session.capacity) - enrolled
+        if available_capacity < 0:
+            raise CapacityBelowEnrolledError
+        class_session.available_capacity = available_capacity
+
         for field, value in changes.items():
             setattr(class_session, field, value)
 
         try:
             updated_session = repository.update(class_session, db)
             db.commit()
-        except IntegrityError as exc:
-            db.rollback()
-            if isinstance(exc.orig, CheckViolation):
-                raise InvalidSessionDatesError from exc
-            raise
         except Exception:
             db.rollback()
             raise
 
         return SessionResponse.model_validate(updated_session)
+
+    def deactivate_expired_sessions(self, db: Session) -> int:
+        repository = SessionRepository()
+        try:
+            deactivated = repository.deactivate_expired(db)
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+
+        return deactivated
 
     def delete_session(self, session_id: UUID, db: Session) -> SessionResponse | None:
         repository = SessionRepository()

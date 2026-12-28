@@ -1,4 +1,4 @@
-"""agregar password y email unico a students
+"""add password and unique email to students
 
 Revision ID: 42a5230e833c
 Revises: 7f271f39456a

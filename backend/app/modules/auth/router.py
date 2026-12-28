@@ -21,17 +21,17 @@ student_service = StudentService()
     "/register",
     response_model=StudentResponse,
     responses={
-        409: {"description": "El email ya está registrado"},
+        409: {"description": "Email is already registered"},
     },
     status_code=status.HTTP_201_CREATED,
 )
 def register(student: StudentCreate, db: Annotated[Session, Depends(get_db)]) -> StudentResponse:
-    """Registro público de estudiantes. No inicia sesión: el token se obtiene en ``/login``."""
+    """Public student registration. It does not log in: the token is obtained at ``/login``."""
     try:
         return student_service.create_student(student, db)
     except EmailAlreadyExistsError as exc:
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="El email ya está registrado"
+            status_code=status.HTTP_409_CONFLICT, detail="Email is already registered"
         ) from exc
 
 
@@ -39,14 +39,14 @@ def register(student: StudentCreate, db: Annotated[Session, Depends(get_db)]) ->
     "/login",
     response_model=TokenResponse,
     responses={
-        200: {"description": "Autenticación exitosa"},
-        401: {"description": "Credenciales incorrectas o cuenta inactiva"},
-        422: {"description": "Datos de entrada inválidos"},
+        200: {"description": "Successful authentication"},
+        401: {"description": "Incorrect credentials or inactive account"},
+        422: {"description": "Invalid input data"},
     },
     status_code=status.HTTP_200_OK,
 )
 def login(credentials: LoginRequest, db: Annotated[Session, Depends(get_db)]) -> TokenResponse:
-    """Login público: devuelve un JWT Bearer. 401 genérico ante cualquier fallo."""
+    """Public login: returns a Bearer JWT. Generic 401 on any failure."""
     return service.login(credentials, db)
 
 
@@ -54,11 +54,11 @@ def login(credentials: LoginRequest, db: Annotated[Session, Depends(get_db)]) ->
     "/me",
     response_model=StudentResponse,
     responses={
-        200: {"description": "Autenticación exitosa"},
-        401: {"description": "Token ausente, inválido, expirado o cuenta inactiva"},
+        200: {"description": "Successful authentication"},
+        401: {"description": "Missing, invalid or expired token, or inactive account"},
     },
     status_code=status.HTTP_200_OK,
 )
 def get_me(current_student: Annotated[Student, Depends(get_current_student)]) -> StudentResponse:
-    """Devuelve los datos del estudiante autenticado."""
+    """Return the authenticated student's data."""
     return StudentResponse.model_validate(current_student)

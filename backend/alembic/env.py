@@ -2,7 +2,7 @@ from logging.config import fileConfig
 
 from sqlalchemy import create_engine, pool
 
-# Alembic solo detecta las tablas de los modelos importados aquí.
+# Alembic only detects the tables of the models imported here.
 import app.modules.assignments.model  # noqa: F401
 import app.modules.sessions.model  # noqa: F401
 import app.modules.students.model  # noqa: F401
@@ -19,7 +19,7 @@ target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
-    """Genera el SQL sin conectarse a la base (``alembic upgrade head --sql``)."""
+    """Generate the SQL without connecting to the database (``alembic upgrade head --sql``)."""
     context.configure(
         url=settings.database_url,
         target_metadata=target_metadata,
@@ -32,7 +32,7 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    """Aplica las migraciones sobre la base configurada en ``Settings``."""
+    """Apply the migrations to the database configured in ``Settings``."""
     engine = create_engine(settings.database_url, poolclass=pool.NullPool)
 
     with engine.connect() as connection:

@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     POSTGRES_PORT: int
     POSTGRES_DB: str
 
-    # Habilita ``POST /students/``. Sin valor, ese endpoint rechaza todos los requests.
+    # Enables the administrative endpoints. Without a value, they reject every request.
     ADMIN_API_KEY: SecretStr = SecretStr("")
 
     @property
@@ -33,5 +33,5 @@ class Settings(BaseSettings):
         )
 
 
-# Los valores se cargan del entorno o del .env; el analizador de tipos no lo sabe.
+# Values are loaded from the environment or .env; the type checker does not know that.
 settings = Settings()  # type: ignore[call-arg]

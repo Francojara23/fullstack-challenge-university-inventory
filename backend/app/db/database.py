@@ -5,5 +5,5 @@ from app.core.config import settings
 
 engine = create_engine(settings.database_url)
 
-# Fábrica de sesiones síncronas (sin autocommit): cada service decide commit/rollback.
+# Synchronous session factory (no autocommit): each service decides commit/rollback.
 SessionLocal: sessionmaker[Session] = sessionmaker(bind=engine)

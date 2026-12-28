@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Suite completa con cobertura mínima. Requiere el entorno virtual activado y .env.test.
+# Full suite with minimum coverage. Requires the virtual environment activated and .env.test.
 set -euo pipefail
 cd "$(dirname "$0")"
 

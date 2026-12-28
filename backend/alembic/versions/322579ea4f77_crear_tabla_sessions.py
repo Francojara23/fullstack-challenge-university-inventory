@@ -1,4 +1,4 @@
-"""crear tabla sessions
+"""create sessions table
 
 Revision ID: 322579ea4f77
 Revises: 42a5230e833c

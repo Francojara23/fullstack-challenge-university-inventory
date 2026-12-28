@@ -16,6 +16,15 @@ class StudentRepository:
         statement = select(Student).where(Student.id == student_id, Student.is_active.is_(True))
         return db.scalar(statement)
 
+    def lock_by_id(self, student_id: UUID, db: Session) -> Student | None:
+        statement = (
+            select(Student)
+            .where(Student.id == student_id, Student.is_active.is_(True))
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return db.scalar(statement)
+
     def get_by_email(self, email: str, db: Session) -> Student | None:
         statement = select(Student).where(Student.email == email, Student.is_active.is_(True))
         return db.scalar(statement)

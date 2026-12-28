@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-# ``app`` lee el entorno al importarse: se fija acá, antes de cualquier import suyo, para que
-# la suite no dependa del .env de desarrollo. Los valores son ficticios.
+# ``app`` reads the environment on import: it is set here, before importing any of it, so that
+# the suite does not depend on the development .env. The values are fake.
 os.environ.update(
     {
         "PYTHON_DOTENV_DISABLED": "true",
@@ -16,8 +16,8 @@ os.environ.update(
 
 TESTS_ROOT = Path(__file__).resolve().parent
 MARKER_BY_FOLDER = {
-    "unit": "regla de negocio que se decide solo con los datos de entrada; sin BD, API ni .env",
-    "integration": "usa PostgreSQL de test o el cableado de la aplicación",
+    "unit": "business rule decided from the input data alone; no database, API or .env",
+    "integration": "uses the test PostgreSQL or the application wiring",
 }
 
 
@@ -27,7 +27,7 @@ def pytest_configure(config: pytest.Config) -> None:
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    """Marca cada test según su carpeta, para seleccionarlo con ``pytest -m <marker>``."""
+    """Mark each test by its folder, so it can be selected with ``pytest -m <marker>``."""
     for item in items:
         folder = item.path.relative_to(TESTS_ROOT).parts[0]
         if folder in MARKER_BY_FOLDER:
