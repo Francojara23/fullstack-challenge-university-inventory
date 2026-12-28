@@ -11,19 +11,38 @@ Web application where students register, log in and enroll in class sessions. It
 
 ## Pre-Requisites
 
-- Node.js 22.12 or later
+- Docker with Docker Compose, or Node.js 22.13 or later to run it without Docker
 - The backend running at http://127.0.0.1:8000. See [how to run it](../backend/README.md#how-to-run-the-app)
 
 ## How to run the APP
 
-From the `frontend` folder:
+With Docker, from the `frontend` folder:
+
+```bash
+docker compose up --build -d
+```
+
+Open http://localhost:3000. To stop it, run `docker compose down`.
+
+Without Docker, for development:
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open http://localhost:5173. There are no default users: create an account at `/register`.
+Open http://localhost:5173.
+
+There are no default users: create an account at `/register`.
+
+## How to run the tests
+
+```bash
+npm ci
+npm run test:coverage
+```
+
+They do not need the backend: the integration tests render the application and simulate the API with MSW. The command fails if line, statement or function coverage is below 85%. Generated shadcn components are not measured.
 
 ## Env vars
 
@@ -32,6 +51,7 @@ They are optional. To change them, copy `.env.example` to `.env`.
 | Variable | Description |
 | --- | --- |
 | `VITE_API_BASE_URL` | API address. By default `/api`, which the development server forwards to `http://127.0.0.1:8000` |
+| `API_URL` | Only with Docker: API address that nginx forwards `/api` to, without a trailing slash. By default `http://host.docker.internal:8000`, the backend on the same machine |
 
 The backend does not enable CORS, so the browser must reach the API from the same origin as the application, as the default value does.
 
@@ -41,6 +61,8 @@ The backend does not enable CORS, so the browser must reach the API from the sam
 | --- | --- |
 | `npm run dev` | Start the development server |
 | `npm run lint` | Run ESLint |
+| `npm run test` | Run the tests |
+| `npm run test:coverage` | Run the tests with the coverage report |
 | `npm run build` | Check types and build to `dist` |
 
 ## Routes
@@ -68,4 +90,4 @@ The backend does not enable CORS, so the browser must reach the API from the sam
 
 ## Techs
 
-React 19, TypeScript, Vite, React Router, TanStack Query, axios, React Hook Form, Zod, Tailwind CSS and shadcn.
+React 19, TypeScript, Vite, React Router, TanStack Query, axios, React Hook Form, Zod, Tailwind CSS, shadcn, Vitest, Testing Library, MSW, Docker and nginx.

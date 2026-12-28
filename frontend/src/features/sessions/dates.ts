@@ -29,14 +29,16 @@ function capitalize(value: string): string {
 }
 
 export function getDayParts(value: string) {
-    const parts = dayPartsFormat.formatToParts(new Date(value));
-    const find = (type: Intl.DateTimeFormatPartTypes): string =>
-        parts.find((part) => part.type === type)?.value ?? "";
+    const parts = Object.fromEntries(
+        dayPartsFormat
+            .formatToParts(new Date(value))
+            .map((part) => [part.type, part.value]),
+    );
 
     return {
-        weekday: capitalize(find("weekday")),
-        day: find("day"),
-        month: capitalize(find("month")),
+        weekday: capitalize(parts.weekday),
+        day: parts.day,
+        month: capitalize(parts.month),
     };
 }
 

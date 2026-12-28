@@ -1,0 +1,12 @@
+services:
+  frontend:
+    build: .
+    image: university-inscriptions-frontend:0.1.0
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    environment:
+      API_URL: ${API_URL:-http://host.docker.internal:8000}
+    extra_hosts:
+      # Docker Desktop defines this name on its own; Linux needs it.
+      - "host.docker.internal:host-gateway"

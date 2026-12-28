@@ -1,0 +1,20 @@
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # Same origin as the application, so the API does not need CORS.
+    location /api/ {
+        proxy_pass ${API_URL}/;
+        proxy_ssl_server_name on;
+    }
+
+    location /assets/ {
+        try_files $uri =404;
+    }
+
+    # The routes are handled by React Router.
+    location / {
+        try_files $uri /index.html;
+    }
+}
