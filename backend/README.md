@@ -22,6 +22,7 @@ An enrollment is only accepted if:
 - Create, list, update and delete your own enrollments
 - Automatic deactivation of sessions that have ended
 - Automatic loading of the sessions in `scripts/sesiones.json`
+- Automatic deployment to Heroku when the checks pass on `main`
 
 ## Pre-Requisites
 
@@ -49,6 +50,7 @@ The `POSTGRES_*` values are only applied when the database is created: to change
 | `JWT_SECRET_KEY` | Secret used to sign access tokens. Replace the example value outside local use |
 | `JWT_ACCESS_TOKEN_EXPIRE_MINUTES` | Access token lifetime, in minutes |
 | `ADMIN_API_KEY` | Key for the administrator endpoints. If empty, they reject every request |
+| `DATABASE_URL` | Full database URL, used in Heroku. If set, it replaces the `POSTGRES_*` values and requires SSL. Leave it unset locally |
 
 ## How to run the APP
 
@@ -76,10 +78,31 @@ The script creates the virtual environment if it is missing, installs the depend
 
 The first run takes longer because it installs the dependencies. The test database keeps running afterwards; to stop it, run `docker compose stop postgres_test`.
 
+## CI/CD and deployment
+
+The API and its PostgreSQL database are deployed on Heroku. You can try it from [Swagger](https://university-inscription-api-e55daceaa19c.herokuapp.com/docs) without installing anything.
+
+CircleCI runs the pipeline when a push changes `backend/` or the backend pipeline configuration:
+
+1. **`backend-quality`**: Ruff lint and format checks.
+2. **`backend-tests`**: unit and integration tests on PostgreSQL 17.4, with the coverage report sent to Coveralls.
+3. **`backend-deploy`**: only on `main` and only if the two previous jobs pass. It pushes the `backend` folder to Heroku.
+
+On each deployment, Heroku follows the `Procfile`: it applies the migrations and loads the sessions (`release`), then starts the API (`web`). If the `release` step fails, the previous version keeps running.
+
+To deploy to another Heroku app with a PostgreSQL database, set these variables:
+
+| Where | Variables |
+| --- | --- |
+| CircleCI context `heroku-production` | `HEROKU_APP_NAME`, `HEROKU_API_KEY` |
+| Heroku config vars | `JWT_SECRET_KEY`, `JWT_ACCESS_TOKEN_EXPIRE_MINUTES`, `ADMIN_API_KEY`. `DATABASE_URL` is set by Heroku Postgres |
+
 ## Route
 
-- Swagger: http://localhost:8000/docs
-- Health check: http://localhost:8000/health
+| | Local | Production |
+| --- | --- | --- |
+| Swagger | http://localhost:8000/docs | https://university-inscription-api-e55daceaa19c.herokuapp.com/docs |
+| Health check | http://localhost:8000/health | https://university-inscription-api-e55daceaa19c.herokuapp.com/health |
 
 | Method | Path | Access | Description |
 | --- | --- | --- | --- |
@@ -108,7 +131,9 @@ In Swagger, set both with the **Authorize** button.
 - **Waiting list**: enrollments are rejected when a session is full. Students could join a waiting list and automatically take the first place that becomes available.
 - **Audit log**: record who created, changed or cancelled each session and enrollment, and when. Cancelled enrollments are currently deleted without leaving any history.
 - **Notifications**: email students when their registration is approved, their enrollment is confirmed or the schedule of a session changes.
-- **Continuous deployment**: CircleCI currently only runs the quality checks and tests. It could also publish the image and deploy it, with error and performance monitoring.
+- **Smoke testing**: automatically verify that the API and PostgreSQL respond after each deployment. `/health` currently only confirms that the API is running, so it would also need to check the database.
+- **Branch protection**: prevent merges to `main` when the quality checks fail.
+- **Monitoring**: track errors and performance in production.
 
 ## Errors to be fixed
 
@@ -124,6 +149,7 @@ In Swagger, set both with the **Authorize** button.
 - Ruff and mypy
 - Docker
 - CircleCI and Coveralls
+- Heroku and Heroku Postgres
 
 ## Decisions made
 
