@@ -33,6 +33,17 @@ def student_payload(**overrides: object) -> dict[str, object]:
     }
 
 
+def session_payload(**overrides: object) -> dict[str, object]:
+    """Body válido para crear una sesión de clase; ``overrides`` pisa o agrega campos."""
+    return {
+        "name": "Fisica I",
+        "start_datetime": "2024-04-16T08:00:00Z",
+        "end_datetime": "2024-04-16T10:00:00Z",
+        "capacity": 10,
+        **overrides,
+    }
+
+
 def invalid_fields(schema: type[BaseModel], payload: dict[str, object]) -> set[str]:
     """Campos por los que ``schema`` rechaza el payload; falla si lo acepta."""
     with pytest.raises(ValidationError) as error:
