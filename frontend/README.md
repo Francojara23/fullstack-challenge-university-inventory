@@ -59,9 +59,19 @@ They are optional. To change them, copy `.env.example` to `.env`.
 
 The backend does not enable CORS, so the browser must reach the API from the same origin as the application, as the default value does.
 
-## Deployment
+## CI/CD and deployment
 
-The application is deployed on Vercel, with `frontend` as the project's **Root Directory**. No environment variables are needed.
+The application is deployed on Vercel: https://university-inscription-frontend.vercel.app
+
+CircleCI runs the pipeline when a push changes `frontend/` or the frontend pipeline configuration:
+
+1. **`frontend-quality`**: ESLint, type checks and build.
+2. **`frontend-tests`**: unit and integration tests with the coverage report.
+3. **`frontend-deploy`**: only on `main` and only if the two previous jobs pass. It deploys to Vercel.
+
+Vercel's automatic deployment is disabled on `main`, so a version that fails the checks is not published. The other branches still get a preview.
+
+To deploy to another Vercel project, set `frontend` as its **Root Directory** and create these variables in the CircleCI context `vercel-production`: `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`.
 
 [`vercel.json`](vercel.json) forwards `/api` to the backend on Heroku, so the browser stays on the same origin, and sends the other routes to React Router. To use another backend, change its address in that file.
 

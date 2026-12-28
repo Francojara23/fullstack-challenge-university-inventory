@@ -51,9 +51,31 @@ jobs:
           path: frontend/coverage
           destination: coverage
 
+  frontend-deploy:
+    docker:
+      - image: cimg/node:22.14.0
+
+    steps:
+      - checkout
+
+      # From the repository root: the Vercel project already has "frontend" as Root Directory.
+      - run:
+          name: Deploy frontend to Vercel
+          command: npx --yes vercel@69.10.0 deploy --prod --yes --token="$VERCEL_TOKEN"
+
 workflows:
-  frontend-ci:
+  frontend-ci-cd:
     when: << pipeline.parameters.run-frontend >>
     jobs:
       - frontend-quality
       - frontend-tests
+
+      - frontend-deploy:
+          context: vercel-production
+          requires:
+            - frontend-quality
+            - frontend-tests
+          filters:
+            branches:
+              only: main
+          serial-group: << pipeline.project.slug >>/frontend-production
