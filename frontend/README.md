@@ -11,18 +11,20 @@ Web application where students register, log in and enroll in class sessions. It
 
 ## Pre-Requisites
 
-- Docker with Docker Compose, or Node.js 22.13 or later to run it without Docker
+- Docker with Docker Compose
+- Node.js 22.13 or later, only to run the tests or to run the application without Docker
 - The backend running at http://127.0.0.1:8000. See [how to run it](../backend/README.md#how-to-run-the-app)
 
 ## How to run the APP
 
-With Docker, from the `frontend` folder:
+With Docker running, from the `frontend` folder (on Windows, use Git Bash):
 
 ```bash
-docker compose up --build -d
+chmod 711 ./run.sh
+./run.sh
 ```
 
-Open http://localhost:3000. To stop it, run `docker compose down`.
+The script builds the image, starts the application at http://localhost:3000 and warns if the API does not respond. To stop it, run `docker compose down`.
 
 Without Docker, for development:
 
@@ -37,12 +39,14 @@ There are no default users: create an account at `/register`.
 
 ## How to run the tests
 
+With Node.js, from the `frontend` folder (on Windows, use Git Bash):
+
 ```bash
-npm ci
-npm run test:coverage
+chmod 711 ./test.sh
+./test.sh
 ```
 
-They do not need the backend: the integration tests render the application and simulate the API with MSW. The command fails if line, statement or function coverage is below 85%. Generated shadcn components are not measured.
+The script installs the dependencies if needed, runs the tests and prints the coverage report. It does not need the backend: the integration tests render the application and simulate the API with MSW. It fails if line, statement or function coverage is below 85%. Generated shadcn components are not measured.
 
 ## Env vars
 
