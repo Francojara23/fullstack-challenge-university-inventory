@@ -83,10 +83,41 @@ jobs:
           destination: coverage
       
       - coveralls/upload
+  
+  backend-deploy:
+    docker:
+      - image: cimg/python:3.14
+
+    steps:
+      - checkout:
+          method: full
+
+      - run:
+          name: Deploy backend to Heroku
+          command: |
+            git remote add heroku "https://git.heroku.com/${HEROKU_APP_NAME}.git"
+
+            export GIT_TERMINAL_PROMPT=0
+
+            git config --local credential.helper ""
+            git config --local --add credential.helper \
+              '!f() { if [ "$1" = get ]; then printf "username=heroku\npassword=%s\n" "$HEROKU_API_KEY"; fi; }; f'
+
+            git subtree push --prefix=backend heroku main
 
 workflows:
-  backend-ci:
+  backend-ci-cd:
     when: << pipeline.parameters.run-backend >>
     jobs:
       - backend-quality
       - backend-tests
+
+      - backend-deploy:
+          context: heroku-production
+          requires:
+            - backend-quality
+            - backend-tests
+          filters:
+            branches:
+              only: main
+          serial-group: << pipeline.project.slug >>/backend-production
