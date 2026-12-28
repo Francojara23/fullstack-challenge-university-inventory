@@ -59,6 +59,12 @@ They are optional. To change them, copy `.env.example` to `.env`.
 
 The backend does not enable CORS, so the browser must reach the API from the same origin as the application, as the default value does.
 
+## Deployment
+
+The application is deployed on Vercel, with `frontend` as the project's **Root Directory**. No environment variables are needed.
+
+[`vercel.json`](vercel.json) forwards `/api` to the backend on Heroku, so the browser stays on the same origin, and sends the other routes to React Router. To use another backend, change its address in that file.
+
 ## Scripts
 
 | Command | Description |
