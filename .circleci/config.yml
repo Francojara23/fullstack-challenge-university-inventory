@@ -19,3 +19,6 @@ workflows:
             \.circleci/frontend\.yml run-frontend true .circleci/frontend.yml
             \.circleci/config\.yml run-backend true .circleci/backend.yml
             \.circleci/config\.yml run-frontend true .circleci/frontend.yml
+            Procfile run-backend true .circleci/backend.yml
+            requirements\.txt run-backend true .circleci/backend.yml
+            \.python-version run-backend true .circleci/backend.yml
