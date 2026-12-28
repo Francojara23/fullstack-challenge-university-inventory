@@ -30,7 +30,6 @@ services:
       JWT_SECRET_KEY: ${JWT_SECRET_KEY}
       JWT_ACCESS_TOKEN_EXPIRE_MINUTES: ${JWT_ACCESS_TOKEN_EXPIRE_MINUTES}
       ADMIN_API_KEY: ${ADMIN_API_KEY:-}
-      ENABLE_NOTIFICATION_SCHEDULER: "false"
     depends_on:
       seed:
         condition: service_completed_successfully

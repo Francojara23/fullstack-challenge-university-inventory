@@ -18,12 +18,6 @@ jobs:
           name: Validate frontend
           command: |
             cd frontend
-
-            if [ ! -f package.json ]; then
-              echo "Frontend not initialized. No validations performed."
-              exit 0
-            fi
-
             npm ci
             npm run lint
             npm run build
