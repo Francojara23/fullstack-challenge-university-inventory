@@ -1,0 +1,21 @@
+version: 2.1
+
+setup: true
+
+orbs:
+  path-filtering: circleci/path-filtering@3.0.0
+
+workflows:
+  setup-workflow:
+    jobs:
+      - path-filtering/filter:
+          name: detect-changes
+          base-revision: main
+          config-path: .circleci/backend.yml
+          mapping: |
+            backend/.* run-backend true .circleci/backend.yml
+            frontend/.* run-frontend true .circleci/frontend.yml
+            \.circleci/backend\.yml run-backend true .circleci/backend.yml
+            \.circleci/frontend\.yml run-frontend true .circleci/frontend.yml
+            \.circleci/config\.yml run-backend true .circleci/backend.yml
+            \.circleci/config\.yml run-frontend true .circleci/frontend.yml

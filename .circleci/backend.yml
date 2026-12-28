@@ -1,0 +1,86 @@
+version: 2.1
+
+parameters:
+  run-backend:
+    type: boolean
+    default: false
+
+jobs:
+  backend-quality:
+    docker:
+      - image: cimg/python:3.14
+
+    steps:
+      - checkout
+
+      - run:
+          name: Install dependencies
+          command: |
+            cd backend
+            python -m pip install ".[dev]"
+
+      - run:
+          name: Ruff lint
+          command: |
+            cd backend
+            python -m ruff check .
+
+      - run:
+          name: Ruff format
+          command: |
+            cd backend
+            python -m ruff format --check .
+
+  backend-tests:
+    docker:
+      - image: cimg/python:3.14
+
+      - image: postgres:17.4
+        environment:
+          POSTGRES_USER: university_test
+          POSTGRES_PASSWORD: university_test
+          POSTGRES_DB: university_inscription_test
+
+    environment:
+      POSTGRES_USER: university_test
+      POSTGRES_PASSWORD: university_test
+      POSTGRES_DB: university_inscription_test
+      POSTGRES_HOST: "127.0.0.1"
+      POSTGRES_PORT: "5432"
+
+    steps:
+      - checkout
+
+      - run:
+          name: Install dependencies
+          command: |
+            cd backend
+            python -m pip install ".[dev]"
+
+      - run:
+          name: Wait for PostgreSQL
+          command: dockerize -wait tcp://127.0.0.1:5432 -timeout 1m
+
+      - run:
+          name: Run tests and coverage
+          command: |
+            cd backend
+            python -m pytest \
+              --cov \
+              --cov-report=term-missing \
+              --cov-report=html:htmlcov \
+              --junitxml=test-results/pytest.xml
+
+      - store_test_results:
+          path: backend/test-results
+
+      - store_artifacts:
+          path: backend/htmlcov
+          destination: coverage
+
+workflows:
+  backend-ci:
+    when: << pipeline.parameters.run-backend >>
+    jobs:
+      - backend-quality
+      - backend-tests

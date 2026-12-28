@@ -1,0 +1,35 @@
+
+version: 2.1
+
+parameters:
+  run-frontend:
+    type: boolean
+    default: false
+
+jobs:
+  frontend-quality:
+    docker:
+      - image: cimg/node:22.14.0
+
+    steps:
+      - checkout
+
+      - run:
+          name: Validate frontend
+          command: |
+            cd frontend
+
+            if [ ! -f package.json ]; then
+              echo "Frontend not initialized. No validations performed."
+              exit 0
+            fi
+
+            npm ci
+            npm run lint
+            npm run build
+
+workflows:
+  frontend-ci:
+    when: << pipeline.parameters.run-frontend >>
+    jobs:
+      - frontend-quality
