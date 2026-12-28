@@ -84,8 +84,8 @@ def update_student(
     return student
 
 
-@router.patch(
-    "/{student_id}/delete",
+@router.delete(
+    "/{student_id}",
     dependencies=[Depends(require_own_student)],
     response_model=StudentResponse,
     responses={

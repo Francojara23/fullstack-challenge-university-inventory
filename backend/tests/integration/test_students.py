@@ -22,7 +22,7 @@ own_student_endpoints = pytest.mark.parametrize(
     [
         pytest.param("GET", "/students/{id}", None, id="get"),
         pytest.param("PATCH", "/students/{id}", {"first_name": "Intruso"}, id="patch"),
-        pytest.param("PATCH", "/students/{id}/delete", None, id="delete"),
+        pytest.param("DELETE", "/students/{id}", None, id="delete"),
     ],
 )
 
@@ -100,7 +100,7 @@ def test_alta_con_email_duplicado_responde_409(
     assert count_by_email(db_session, email) == 1
 
 
-# --- Acceso a GET, PATCH y PATCH /delete ---
+# --- Acceso a GET, PATCH y DELETE ---
 
 
 @own_student_endpoints
@@ -203,7 +203,7 @@ def test_patch_con_email_de_otro_estudiante_responde_409_y_no_modifica(
     assert stored_student(db_session, student_id) == before
 
 
-# --- PATCH /students/{id}/delete ---
+# --- DELETE /students/{id} ---
 
 
 def test_baja_conserva_la_fila_e_invalida_el_token_y_el_login(
@@ -213,7 +213,7 @@ def test_baja_conserva_la_fila_e_invalida_el_token_y_el_login(
     credentials = {"email": student.email, "password": VALID_PASSWORD}
     before = stored_student(db_session, student_id)
 
-    response = client.patch(f"/students/{student_id}/delete", headers=auth_headers)
+    response = client.delete(f"/students/{student_id}", headers=auth_headers)
 
     assert response.status_code == 200
     assert response.json()["is_active"] is False
